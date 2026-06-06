@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0 no-print">
+        <h1 class="text-3xl font-extrabold tracking-tight">Rapports & Balance de Caisse</h1>
+        <div class="flex items-center space-x-3">
+            <button onclick="window.print();" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+                <i class="bi bi-printer"></i> <span>Imprimer / PDF</span>
+            </button>
+            <a href="{{ url_for('export_rapports_pdf') }}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+                <i class="bi bi-file-earmark-pdf"></i> <span>Exporter en PDF</span>
+            </a>
+            <a href="{{ url_for('export_rapports_csv') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+                <i class="bi bi-file-earmark-excel"></i> <span>Exporter en CSV / Excel</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Section Bilan pour Impression -->
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 print-full">
+        <h2 class="text-2xl font-bold text-center text-blue-600 mb-6 uppercase tracking-wider">BILAN COMPTABLE SIMPLIFIÉ</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-slate-200 dark:border-slate-800 pb-6">
+            <div>
+                <h5 class="font-bold text-emerald-600 border-b-2 border-emerald-500 pb-2 mb-4">ACTIF (ENTRÉES DE TRESORERIE)</h5>
+                <div class="flex justify-between text-sm py-2">
+                    <span class="text-slate-600 dark:text-slate-400">Total des recettes HT :</span>
+                    <span class="font-semibold">{{ tot_recettes_ht|format_currency }}</span>
+                </div>
+                <div class="flex justify-between text-sm py-2">
+                    <span class="text-slate-600 dark:text-slate-400">TVA encaissée déduite :</span>
+                    <span class="font-semibold">{{ tot_recettes_tva|format_currency }}</span>
+                </div>
+                <div class="flex justify-between text-sm border-t border-slate-100 dark:border-slate-800 mt-2 pt-2 font-bold text-emerald-600">
+                    <span>Total Actif TTC :</span>
+                    <span>{{ tot_recettes|format_currency }}</span>
+                </div>
+            </div>
+            
+            <div>
+                <h5 class="font-bold text-rose-600 border-b-2 border-rose-500 pb-2 mb-4">PASSIF (SORTIES DE TRESORERIE)</h5>
+                <div class="flex justify-between text-sm py-2">
+                    <span class="text-slate-600 dark:text-slate-400">Total des dépenses HT :</span>
+                    <span class="font-semibold">{{ tot_depenses_ht|format_currency }}</span>
+                </div>
+                <div class="flex justify-between text-sm py-2">
+                    <span class="text-slate-600 dark:text-slate-400">TVA déduite :</span>
+                    <span class="font-semibold">{{ tot_depenses_tva|format_currency }}</span>
+                </div>
+                <div class="flex justify-between text-sm border-t border-slate-100 dark:border-slate-800 mt-2 pt-2 font-bold text-rose-600">
+                    <span>Total Passif TTC :</span>
+                    <span>{{ tot_depenses|format_currency }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-6">
+            <span class="text-lg font-bold">SOLDE RESTE EN CAISSE :</span>
+            <span class="text-2xl font-extrabold {% if solde_caisse >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">{{ solde_caisse|format_currency }}</span>
+        </div>
+    </div>
+
+    <!-- Tableau Journal Chronologique -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden print-full">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800">
+            <h4 class="font-bold text-lg">Journal Chronologique Général</h4>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Nature</th>
+                        <th class="p-4">Libellé</th>
+                        <th class="p-4 text-right">Montant (TTC)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for op in journal %}
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td class="p-4">{{ op.date.strftime('%d/%m/%Y') }}</td>
+                        <td class="p-4 font-semibold">{{ op.type }}</td>
+                        <td class="p-4 text-slate-500">{{ op.desc }}</td>
+                        <td class="p-4 text-right font-bold {{ op.class }}">{{ op.montant|format_currency }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="p-4 text-center text-slate-400">Aucune écriture comptable</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-2 md:space-y-0">
+        <h1 class="text-3xl font-extrabold tracking-tight">Tableau de Bord</h1>
+        <div class="flex items-center space-x-3 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 no-print">
+            <span class="text-sm font-medium">Budget Mensuel Alerte: 500 000 FCFA</span>
+        </div>
+    </div>
+
+    <!-- Alerte Budget Visuel -->
+    {% if tot_depenses > 500000 %}
+    <div class="bg-amber-100 dark:bg-amber-950/40 border-l-4 border-amber-500 text-amber-800 dark:text-amber-300 p-4 rounded-r-lg" role="alert">
+        <div class="flex items-center space-x-2">
+            <i class="bi bi-exclamation-triangle-fill text-xl"></i>
+            <span class="font-bold">Alerte de budget dépassé !</span>
+        </div>
+        <p class="text-sm mt-1">Vos dépenses mensuelles ont dépassé le seuil d'alerte de 500,000 FCFA.</p>
+    </div>
+    {% endif %}
+
+    <!-- Cartes Résumés -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium uppercase">Revenus du Mois</p>
+                <h3 class="text-2xl font-bold text-emerald-600 mt-1">{{ tot_recettes|format_currency }}</h3>
+            </div>
+            <div class="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 rounded-lg">
+                <i class="bi bi-arrow-up-right text-2xl"></i>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium uppercase">Dépenses du Mois</p>
+                <h3 class="text-2xl font-bold text-rose-600 mt-1">{{ tot_depenses|format_currency }}</h3>
+            </div>
+            <div class="p-3 bg-rose-50 dark:bg-rose-950/50 text-rose-600 rounded-lg">
+                <i class="bi bi-arrow-down-left text-2xl"></i>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium uppercase">Solde Actuel (BF3)</p>
+                <h3 class="text-2xl font-bold mt-1 {% if solde >= 0 %}text-blue-600{% else %}text-amber-500{% endif %}">{{ solde|format_currency }}</h3>
+            </div>
+            <div class="p-3 bg-blue-50 dark:bg-blue-950/50 text-blue-600 rounded-lg">
+                <i class="bi bi-calculator text-2xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 md:col-span-2">
+            <h3 class="text-lg font-semibold mb-4">Revenus vs Dépenses Mensuelles</h3>
+            <div class="h-64">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800">
+            <h3 class="text-lg font-semibold mb-4">Dépenses par Catégorie</h3>
+            <div class="h-64 flex justify-center items-center">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Journal d'Activités & Dépenses Récurrentes -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 md:col-span-2">
+            <h3 class="text-lg font-semibold mb-4"><i class="bi bi-journal-text text-blue-500 mr-2"></i>Journal d'Activités</h3>
+            <div class="overflow-y-auto max-h-60 space-y-3">
+                {% for log in logs %}
+                <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <div>
+                        <span class="font-medium block text-slate-800 dark:text-slate-200">{{ log.action }}</span>
+                        <span class="text-xs text-slate-400">{{ log.details }}</span>
+                    </div>
+                    <span class="text-xs text-slate-400">{{ log.date.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+                {% else %}
+                <p class="text-slate-400 text-sm">Aucune activité enregistrée pour le moment.</p>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800">
+            <h3 class="text-lg font-semibold mb-4"><i class="bi bi-repeat text-indigo-500 mr-2"></i>Charges Fixes / Récurrentes</h3>
+            <form action="{{ url_for('run_recurring') }}" method="POST" class="space-y-4">
+                <p class="text-xs text-slate-500 dark:text-slate-400">Exécutez la génération de toutes les charges fixes planifiées en attente (loyers, abonnements).</p>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm py-2.5 rounded-lg font-medium transition">Exécuter les récurrences</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts pour initialiser les graphiques Chart.js -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Graphique à Barres : Revenus / Dépenses
+        const ctxBar = document.getElementById('barChart').getContext('2d');
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Revenus', 'Dépenses'],
+                datasets: [{
+                    label: 'Montant en FCFA',
+                    data: [{{ tot_recettes }}, {{ tot_depenses }}],
+                    backgroundColor: ['rgba(16, 185, 129, 0.8)', 'rgba(244, 63, 94, 0.8)'],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Graphique Circulaire : Répartition par Catégorie
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        const labelsArr = [];
+        const dataArr = [];
+        {% for cat, val in depenses_par_cat.items() %}
+            labelsArr.push('{{ cat }}');
+            dataArr.push({{ val }});
+        {% endfor %}
+
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: labelsArr.length ? labelsArr : ['Aucune dépense'],
+                datasets: [{
+                    data: dataArr.length ? dataArr : [1],
+                    backgroundColor: [
+                        '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    });
+</script>
+{% endblock %}

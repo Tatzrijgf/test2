@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
+        <h1 class="text-3xl font-extrabold tracking-tight">Gestion des Clients</h1>
+        <button onclick="openModal('addClientModal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+            <i class="bi bi-person-plus"></i> <span>Ajouter un client</span>
+        </button>
+    </div>
+
+    <!-- Tableau -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="p-4">Nom</th>
+                        <th class="p-4">Email</th>
+                        <th class="p-4">Téléphone</th>
+                        <th class="p-4">Adresse</th>
+                        <th class="p-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    {% for c in clients_list %}
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td class="p-4 font-semibold">{{ c.nom }}</td>
+                        <td class="p-4">{{ c.email or 'Non renseigné' }}</td>
+                        <td class="p-4">{{ c.telephone or 'N/A' }}</td>
+                        <td class="p-4 text-slate-500">{{ c.adresse or 'N/A' }}</td>
+                        <td class="p-4 text-right space-x-3">
+                            <button onclick="openEditModal('{{ c.id }}', '{{ c.nom }}', '{{ c.email }}', '{{ c.telephone }}', '{{ c.adresse }}')" class="text-amber-500 hover:text-amber-600"><i class="bi bi-pencil"></i></button>
+                            <form method="POST" class="inline" onsubmit="return confirm('Confirmer la suppression de ce client ?');">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="{{ c.id }}">
+                                <button type="submit" class="text-rose-600 hover:text-rose-700"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="p-4 text-center text-slate-400">Aucun client enregistré</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Ajouter Client -->
+<div id="addClientModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <form method="POST">
+            <input type="hidden" name="action" value="add">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">Ajouter un Client</h3>
+                <button type="button" onclick="closeModal('addClientModal')" class="text-slate-400 hover:text-slate-500 text-2xl"><i class="bi bi-x"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nom complet</label>
+                    <input type="text" name="nom" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">E-mail</label>
+                    <input type="email" name="email" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Téléphone</label>
+                    <input type="text" name="telephone" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Adresse physique</label>
+                    <input type="text" name="adresse" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" onclick="closeModal('addClientModal')" class="px-4 py-2 text-slate-500">Annuler</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-semibold">Ajouter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Modifier Client -->
+<div id="editClientModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <form method="POST">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="id" id="edit_id">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">Modifier les coordonnées</h3>
+                <button type="button" onclick="closeModal('editClientModal')" class="text-slate-400 hover:text-slate-500 text-2xl"><i class="bi bi-x"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nom complet</label>
+                    <input type="text" name="nom" id="edit_nom" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">E-mail</label>
+                    <input type="email" name="email" id="edit_email" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Téléphone</label>
+                    <input type="text" name="telephone" id="edit_telephone" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Adresse</label>
+                    <input type="text" name="adresse" id="edit_adresse" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700">
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" onclick="closeModal('editClientModal')" class="px-4 py-2 text-slate-500">Annuler</button>
+                <button type="submit" class="bg-amber-500 text-white px-5 py-2 rounded-lg font-semibold">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openEditModal(id, nom, email, telephone, adresse) {
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_nom').value = nom;
+        document.getElementById('edit_email').value = email;
+        document.getElementById('edit_telephone').value = telephone;
+        document.getElementById('edit_adresse').value = adresse;
+        openModal('editClientModal');
+    }
+</script>
+{% endblock %}

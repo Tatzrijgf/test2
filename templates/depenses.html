@@ -1,0 +1,237 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
+        <h1 class="text-3xl font-extrabold tracking-tight">Gestion des Dépenses</h1>
+        <div class="flex items-center space-x-3">
+            <button onclick="openModal('ocrModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition no-print">
+                <i class="bi bi-camera"></i> <span>Scanner Reçu (OCR)</span>
+            </button>
+            <button onclick="openModal('addDepenseModal')" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+                <i class="bi bi-plus-circle"></i> <span>Nouvelle Dépense</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtres & Recherches -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+                <input type="text" name="search" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" placeholder="Recherche par description..." value="{{ search_query }}">
+            </div>
+            <div>
+                <select name="categorie" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                    <option value="">Toutes catégories</option>
+                    <option value="Loyers" {% if cat_filter == 'Loyers' %}selected{% endif %}>Loyers</option>
+                    <option value="Fournitures" {% if cat_filter == 'Fournitures' %}selected{% endif %}>Fournitures</option>
+                    <option value="Services" {% if cat_filter == 'Services' %}selected{% endif %}>Services</option>
+                    <option value="Divers" {% if cat_filter == 'Divers' %}selected{% endif %}>Divers</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition">Rechercher</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tableau -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Description</th>
+                        <th class="p-4">Fournisseur</th>
+                        <th class="p-4">Catégorie</th>
+                        <th class="p-4 text-right">TVA (Calculée)</th>
+                        <th class="p-4 text-right">Montant TTC</th>
+                        <th class="p-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    {% for d in liste_depenses %}
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td class="p-4">{{ d.date.strftime('%d/%m/%Y') }}</td>
+                        <td class="p-4 font-medium flex items-center space-x-2">
+                            <span>{{ d.description }}</span>
+                            {% if d.recurrente %}
+                            <span class="inline-block px-1.5 py-0.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300 text-[10px] font-bold uppercase rounded" title="Charge fixe récurrente : {{ d.recurrence_frequence }}"><i class="bi bi-repeat"></i> {{ d.recurrence_frequence }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-slate-500">{{ d.fournisseur or 'N/A' }}</td>
+                        <td class="p-4"><span class="px-2 py-0.5 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 rounded text-xs">{{ d.categorie }}</span></td>
+                        <td class="p-4 text-right text-slate-500">{{ d.tva_montant|format_currency }} ({{ d.tva_taux }}%)</td>
+                        <td class="p-4 text-right font-bold text-rose-600">{{ d.montant|format_currency }}</td>
+                        <td class="p-4 text-right space-x-2">
+                            {% if session.get('role') == 'Administrateur' %}
+                            <form method="POST" class="inline" onsubmit="return confirm('Confirmer la suppression ?');">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="{{ d.id }}">
+                                <button type="submit" class="text-rose-600 hover:text-rose-700"><i class="bi bi-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="p-4 text-center text-slate-400">Aucune dépense trouvée</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Scanner OCR -->
+<div id="ocrModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold">Scanner un reçu papier (OCR)</h3>
+            <button type="button" onclick="closeModal('ocrModal')" class="text-slate-400 hover:text-slate-500 text-2xl"><i class="bi bi-x"></i></button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Sélectionnez une image de reçu. Notre scanner Tesseract.js va extraire automatiquement les chiffres pour accélérer la saisie.</p>
+        
+        <div class="space-y-4">
+            <input type="file" id="ocr_file_input" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+            <div id="ocr_progress" class="text-sm font-semibold text-indigo-600 mt-2 hidden">Analyse en cours... <span id="ocr_pct">0%</span></div>
+            <div id="ocr_result" class="text-xs bg-slate-50 dark:bg-slate-950 p-3 rounded-lg max-h-40 overflow-y-auto hidden"></div>
+        </div>
+
+        <div class="mt-6 flex justify-end space-x-3">
+            <button type="button" onclick="closeModal('ocrModal')" class="px-4 py-2 text-slate-500">Fermer</button>
+            <button type="button" onclick="processOCR()" class="bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold">Lancer la lecture</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nouvelle Dépense -->
+<div id="addDepenseModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <form method="POST">
+            <input type="hidden" name="action" value="add">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">Enregistrer une dépense</h3>
+                <button type="button" onclick="closeModal('addDepenseModal')" class="text-slate-400 hover:text-slate-500 text-2xl"><i class="bi bi-x"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Date</label>
+                        <input type="date" name="date" id="d_date" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required value="{{ today }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Fournisseur</label>
+                        <select name="fournisseur" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                            <option value="">Sélectionner</option>
+                            {% for f in fournisseurs_list %}
+                            <option value="{{ f.nom }}">{{ f.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Description / Libellé</label>
+                    <input type="text" name="description" id="d_desc" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required placeholder="Achat de papiers, électricité...">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Montant TTC</label>
+                        <input type="number" step="0.01" name="montant" id="d_montant" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Catégorie</label>
+                        <select name="categorie" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                            <option value="Loyers">Loyers</option>
+                            <option value="Fournitures">Fournitures</option>
+                            <option value="Services">Services</option>
+                            <option value="Divers">Divers</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Taux de TVA</label>
+                        <select name="tva_taux" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                            <option value="0.0">Sans TVA (0%)</option>
+                            <option value="5.5">Taux réduit (5.5%)</option>
+                            <option value="10.0">Taux intermédiaire (10%)</option>
+                            <option value="20.0">Taux normal (20%)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center pt-6 pl-2 space-x-2">
+                        <input type="checkbox" name="recurrente" value="yes" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4">
+                        <label class="text-sm font-semibold">Charge fixe récurrente</label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Fréquence de récurrence (Si activée)</label>
+                    <select name="recurrence_frequence" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                        <option value="Mensuelle">Mensuelle</option>
+                        <option value="Hebdomadaire">Hebdomadaire</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" onclick="closeModal('addDepenseModal')" class="px-4 py-2 text-slate-500 hover:text-slate-600">Annuler</button>
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-lg font-semibold">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // Logique OCR Tesseract.js locale et instantanée
+    function processOCR() {
+        const fileInput = document.getElementById('ocr_file_input');
+        if (!fileInput.files.length) {
+            alert("Veuillez d'abord choisir un fichier image.");
+            return;
+        }
+        const file = fileInput.files[0];
+        const progressDiv = document.getElementById('ocr_progress');
+        const pctSpan = document.getElementById('ocr_pct');
+        const resultDiv = document.getElementById('ocr_result');
+        
+        progressDiv.classList.remove('hidden');
+        resultDiv.classList.add('hidden');
+
+        Tesseract.recognize(file, 'fra', {
+            logger: m => {
+                if (m.status === 'recognizing text') {
+                    pctSpan.innerText = Math.round(m.progress * 100) + '%';
+                }
+            }
+        }).then(({ data: { text } }) => {
+            progressDiv.classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerText = text;
+
+            // Essayer d'extraire de manière basique les nombres (comme le montant du ticket de caisse)
+            const numbers = text.match(/\d+[,.]?\d*/g);
+            if(numbers) {
+                const floats = numbers.map(n => parseFloat(n.replace(',', '.'))).filter(n => n > 10);
+                if (floats.length) {
+                    const maxVal = Math.max(...floats);
+                    // Remplir la valeur max trouvée (généralement le TTC global) dans le formulaire principal
+                    document.getElementById('d_montant').value = maxVal;
+                    document.getElementById('d_desc').value = "Scan OCR - Dépense";
+                    closeModal('ocrModal');
+                    openModal('addDepenseModal');
+                    alert("OCR terminé : Nous avons pré-rempli le montant le plus grand détecté : " + maxVal);
+                }
+            } else {
+                alert("Lecture du texte réussie, mais aucun montant exploitable n'a été détecté automatiquement.");
+            }
+        }).catch(err => {
+            console.error(err);
+            alert("Erreur lors de l'analyse de l'image.");
+            progressDiv.classList.add('hidden');
+        });
+    }
+</script>
+{% endblock %}

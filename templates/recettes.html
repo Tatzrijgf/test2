@@ -1,0 +1,128 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
+        <h1 class="text-3xl font-extrabold tracking-tight">Gestion des Recettes</h1>
+        <button onclick="openModal('addRecetteModal')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-semibold flex items-center space-x-2 transition">
+            <i class="bi bi-plus-circle"></i> <span>Enregistrer un reçu</span>
+        </button>
+    </div>
+
+    <!-- Filtres & Recherches -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+                <input type="text" name="search" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" placeholder="Recherche par description..." value="{{ search_query }}">
+            </div>
+            <div>
+                <select name="categorie" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                    <option value="">Toutes catégories</option>
+                    <option value="Ventes" {% if cat_filter == 'Ventes' %}selected{% endif %}>Ventes</option>
+                    <option value="Subventions" {% if cat_filter == 'Subventions' %}selected{% endif %}>Subventions</option>
+                    <option value="Prestations" {% if cat_filter == 'Prestations' %}selected{% endif %}>Prestations</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition">Rechercher</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tableau -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Description</th>
+                        <th class="p-4">Catégorie</th>
+                        <th class="p-4 text-right">TVA (Calculée)</th>
+                        <th class="p-4 text-right">Montant TTC</th>
+                        <th class="p-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    {% for r in liste_recettes %}
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td class="p-4">{{ r.date.strftime('%d/%m/%Y') }}</td>
+                        <td class="p-4 font-medium">{{ r.description }}</td>
+                        <td class="p-4"><span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 rounded text-xs">{{ r.categorie }}</span></td>
+                        <td class="p-4 text-right text-slate-500">{{ r.tva_montant|format_currency }} ({{ r.tva_taux }}%)</td>
+                        <td class="p-4 text-right font-bold text-emerald-600">{{ r.montant|format_currency }}</td>
+                        <td class="p-4 text-right space-x-2">
+                            {% if session.get('role') == 'Administrateur' %}
+                            <form method="POST" class="inline" onsubmit="return confirm('Confirmer la suppression ?');">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="{{ r.id }}">
+                                <button type="submit" class="text-rose-600 hover:text-rose-700"><i class="bi bi-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="p-4 text-center text-slate-400">Aucune recette trouvée</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Ajouter Recette -->
+<div id="addRecetteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl p-6 shadow-xl border border-slate-100 dark:border-slate-800">
+        <form method="POST">
+            <input type="hidden" name="action" value="add">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">Enregistrer un reçu / revenu</h3>
+                <button type="button" onclick="closeModal('addRecetteModal')" class="text-slate-400 hover:text-slate-500 text-2xl"><i class="bi bi-x"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Date</label>
+                    <input type="date" name="date" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required value="{{ today }}">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Description / Motif</label>
+                    <input type="text" name="description" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required placeholder="Vente client, service rendu...">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Montant TTC</label>
+                        <input type="number" step="0.01" name="montant" id="r_montant" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700" required placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Catégorie</label>
+                        <select name="categorie" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                            <option value="Ventes">Ventes</option>
+                            <option value="Subventions">Subventions</option>
+                            <option value="Prestations">Prestations</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Taux de TVA à déduire</label>
+                    <select name="tva_taux" class="w-full px-3 py-2 border rounded-lg bg-transparent dark:border-slate-700 dark:bg-slate-900">
+                        <option value="0.0">Sans TVA (0%)</option>
+                        <option value="5.5">Réduit (5.5%)</option>
+                        <option value="10.0">Intermédiaire (10%)</option>
+                        <option value="20.0">Normal (20%)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" onclick="closeModal('addRecetteModal')" class="px-4 py-2 text-slate-500 hover:text-slate-600">Annuler</button>
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-semibold">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+{% endblock %}

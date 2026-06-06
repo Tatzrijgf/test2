@@ -1,0 +1,104 @@
+# =============================================
+# ComptaSoft - .gitignore
+# Python (Flask) + Electron Desktop App
+# =============================================
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Environnement virtuel Python
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+
+# Outils Python
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# ---- Flask ----
+instance/
+.webassets-cache
+
+# ---- Base de données SQLite ----
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Node.js / Electron ----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Fichiers de build Electron
+out/
+dist-electron/
+
+# ---- Système d'exploitation ----
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+
+# ---- Éditeurs & IDEs ----
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+.history/
+
+# ---- Variables d'environnement & Secrets ----
+.env
+.env.local
+.env.*.local
+*.pem
+secrets.json
+
+# ---- Fichiers de sauvegarde ----
+*_backup.db
+comptabilite_backup.db
+
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Fichiers temporaires ----
+*.tmp
+*.temp
+*.bak
+*.orig
